@@ -91,19 +91,6 @@ class DeployRunner {
 
     final suggested = current.withIncrementedBuild();
 
-    if (_isInteractive) {
-      print('');
-      print('━' * 56);
-      print('  Current version : $current');
-      print('  Suggested       : $suggested');
-      print('━' * 56);
-      print('');
-      if (!_promptYn('Update version?')) {
-        print('Skipping version update.');
-        return;
-      }
-    }
-
     // Determine new version
     final FlutterVersion newVersion;
     if (versionOverride != null) {
@@ -116,8 +103,23 @@ class DeployRunner {
     } else if (autoBump) {
       newVersion = suggested;
     } else {
-      stdout.write('New version [Enter for $suggested]: ');
+      // Interactive: single prompt — Enter = accept suggestion,
+      // custom string = use that, "n" / "no" / "skip" = skip entirely.
+      print('');
+      print('━' * 56);
+      print('  Current version : $current');
+      print('━' * 56);
+      print('');
+      stdout.write(
+        'New version [Enter for $suggested, or type custom / "n" to skip]: ',
+      );
       final raw = stdin.readLineSync()?.trim() ?? '';
+      if (raw.toLowerCase() == 'n' ||
+          raw.toLowerCase() == 'no' ||
+          raw.toLowerCase() == 'skip') {
+        print('Skipping version update.');
+        return;
+      }
       if (raw.isNotEmpty && !FlutterVersion.isValid(raw)) {
         print('❌ Invalid version format: "$raw". Expected e.g. 1.2.0+45.');
         return;
